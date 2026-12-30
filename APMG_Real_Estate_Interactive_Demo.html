@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APMG Real Estate — Interactive Buyer Qualification Demo</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Noto Sans Ethiopic for crisp Amharic rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#111315',
+            charcoal: '#1A1D21',
+            canvas: '#F7F6F2',
+            gold: {
+              DEFAULT: '#C6A15B',
+              light: '#DFC083',
+              dark: '#9E7D3F',
+              muted: '#F3EDE0'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Ethiopic', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Noto Sans Ethiopic', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F7F6F2;
+      color: #111315;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Smooth step transitions */
+    .step-panel {
+      display: none;
+      animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .step-panel.active {
+      display: block;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Subtle architectural grid background for Hero */
+    .arch-grid {
+      background-image:
+        linear-gradient(rgba(198, 161, 91, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(198, 161, 91, 0.08) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Custom gold ring on selected cards */
+    .unit-card {
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .unit-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -10px rgba(17, 19, 21, 0.12);
+    }
+    .unit-card.selected {
+      border-color: #C6A15B;
+      background-color: #FFFFFF;
+      box-shadow: 0 0 0 1px #C6A15B, 0 14px 30px -12px rgba(198, 161, 91, 0.28);
+    }
+
+    /* Toast animation */
+    #toast {
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Top Navbar -->
+  <header class="sticky top-0 z-50 bg-obsidian/95 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Mark -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-gold to-gold-dark flex items-center justify-center shrink-0 shadow-md shadow-gold/20">
+          <!-- Architectural Monogram SVG -->
+          <svg class="w-5 h-5 text-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M5 21V7l7-4 7 4v14" />
+            <path d="M9 21v-6h6v6" />
+          </svg>
+        </div>
+        <div class="leading-tight truncate">
+          <div class="font-display font-bold text-white tracking-wide text-sm sm:text-base">APMG <span class="text-gold">REAL ESTATE</span></div>
+          <div class="text-[10px] sm:text-[11px] text-white/60 tracking-wider uppercase" data-i18n="nav_sub">Addis Ababa • Buyer Qualification</div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Demo Badge + Language Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-gold/15 text-gold-light border border-gold/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+          <span data-i18n="demo_badge">Demo Mode</span>
+        </span>
+        <div class="flex items-center bg-charcoal p-1 rounded-lg border border-white/10" role="group" aria-label="Language Switcher">
+          <button id="langEn" onclick="setLang('en')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-gold text-obsidian">EN</button>
+          <button id="langAm" onclick="setLang('am')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-all text-white/70 hover:text-white">አማ</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero / Intro Banner -->
+  <section class="relative bg-obsidian text-white overflow-hidden arch-grid border-b border-gold/20">
+    <div class="absolute inset-0 bg-gradient-to-b from-obsidian/40 via-transparent to-obsidian pointer-events-none"></div>
+    <div class="relative max-w-4xl mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pt-10 sm:pb-12">
+      <div class="inline-flex sm:hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-gold/15 text-gold-light border border-gold/30 mb-4">
+        <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+        <span data-i18n="demo_badge">Demo Mode</span>
+      </div>
+      <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-tight text-white max-w-2xl leading-snug" data-i18n="hero_title">
+        Interactive Buyer Qualification Demo
+      </h1>
+      <p class="mt-3 text-sm sm:text-base text-white/70 max-w-2xl leading-relaxed" data-i18n="hero_subtitle">
+        Filter serious buyers before they reach your sales desk. Buyers select property type, budget, and timeline—sending only qualified leads directly to your team.
+      </p>
+
+      <!-- Progress Stepper -->
+      <div class="mt-8">
+        <div class="flex items-center justify-between text-[11px] sm:text-xs font-medium text-white/60 mb-2">
+          <span id="stepLabel" class="text-gold-light font-semibold">Step 1 of 4</span>
+          <span id="stepNameLabel" data-i18n="step1_short">Select Property</span>
+        </div>
+        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-gold-dark via-gold to-gold-light rounded-full transition-all duration-500 ease-out" style="width: 25%"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Funnel Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 -mt-5 pb-16 relative z-10">
+
+    <!-- STEP 1: Property & Unit Selection -->
+    <div id="step-1" class="step-panel active">
+      <div class="bg-white rounded-2xl shadow-xl shadow-obsidian/5 border border-black/5 p-5 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-gold-dark" data-i18n="step1_kicker">Step 01</span>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-obsidian mt-1" data-i18n="step1_title">Choose Your Preferred Residence</h2>
+            <p class="text-sm text-gray-500 mt-1" data-i18n="step1_desc">Select a unit type to calculate payment options and availability.</p>
+          </div>
+        </div>
+
+        <!-- Unit Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="unitGrid">
+          <!-- Cards rendered by JS for clean i18n -->
+        </div>
+
+        <!-- Action Bar -->
+        <div class="mt-8 flex items-center justify-end">
+          <button onclick="goToStep(2)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-obsidian hover:bg-charcoal text-white font-semibold px-7 py-3.5 rounded-xl transition-all shadow-lg shadow-obsidian/15 hover:shadow-xl active:scale-[0.98]">
+            <span data-i18n="btn_continue_plan">Continue to Payment Plan</span>
+            <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: Payment Plan & Budget Readiness -->
+    <div id="step-2" class="step-panel">
+      <div class="bg-white rounded-2xl shadow-xl shadow-obsidian/5 border border-black/5 p-5 sm:p-8">
+        <div class="mb-6">
+          <span class="text-xs font-bold uppercase tracking-widest text-gold-dark" data-i18n="step2_kicker">Step 02</span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-obsidian mt-1" data-i18n="step2_title">Payment Plan & Buying Timeline</h2>
+          <p class="text-sm text-gray-500 mt-1" data-i18n="step2_desc">Customize your payment preference to see your instant estimate and readiness score.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left Inputs -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Payment Preference -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-3" data-i18n="label_payment">Payment Preference</label>
+              <div class="space-y-2.5" id="paymentOptions">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+
+            <!-- Purchase Timeline -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-3" data-i18n="label_timeline">Expected Purchase Timeline</label>
+              <div class="grid grid-cols-2 gap-2.5" id="timelineOptions">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Live Calculator & Readiness Card -->
+          <div class="lg:col-span-5">
+            <div class="bg-obsidian text-white rounded-2xl p-5 sm:p-6 h-full flex flex-col justify-between border border-gold/25 relative overflow-hidden">
+              <div class="absolute top-0 right-0 w-32 h-32 bg-gold/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none"></div>
+
+              <div>
+                <div class="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
+                  <span class="text-[11px] font-semibold uppercase tracking-widest text-white/60" data-i18n="calc_title">Live Buyer Score</span>
+                  <span id="readinessBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">HOT</span>
+                </div>
+
+                <!-- Score Gauge -->
+                <div class="mt-4 flex items-baseline gap-2">
+                  <span id="readinessScore" class="font-display text-4xl font-extrabold text-gold">95</span>
+                  <span class="text-sm text-white/50 font-medium">/ 100</span>
+                </div>
+                <div class="w-full h-2 bg-white/10 rounded-full mt-2.5 overflow-hidden">
+                  <div id="readinessBar" class="h-full bg-gradient-to-r from-gold-dark to-gold-light rounded-full transition-all duration-500" style="width: 95%"></div>
+                </div>
+
+                <!-- Financial Breakdown -->
+                <div class="mt-6 space-y-3 text-sm">
+                  <div class="flex justify-between items-center">
+                    <span class="text-white/60" data-i18n="calc_unit">Selected Unit</span>
+                    <span id="calcUnitName" class="font-semibold text-white text-right">2 Bedroom Apt</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-white/60" data-i18n="calc_price">Starting Price</span>
+                    <span id="calcPrice" class="font-semibold text-white">14.2M ETB</span>
+                  </div>
+                  <div class="flex justify-between items-center pt-3 border-t border-white/10">
+                    <span class="text-white/70" data-i18n="calc_down">Est. Down Payment</span>
+                    <span id="calcDown" class="font-display font-bold text-gold text-base">7.1M ETB</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-white/60" data-i18n="calc_monthly">Est. Monthly (24 mo.)</span>
+                    <span id="calcMonthly" class="font-medium text-white/90">295,800 ETB</span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="mt-5 text-[11px] text-white/45 leading-relaxed" data-i18n="calc_note">
+                *Indicative figures for qualification demo purposes only. Final pricing confirmed by APMG Sales Desk.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="mt-8 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+          <button onclick="goToStep(1)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-gray-600 hover:text-obsidian font-medium px-5 py-3 rounded-xl border border-gray-200 hover:border-gray-300 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"/></svg>
+            <span data-i18n="btn_back">Back</span>
+          </button>
+          <button onclick="goToStep(3)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-obsidian hover:bg-charcoal text-white font-semibold px-7 py-3.5 rounded-xl transition-all shadow-lg shadow-obsidian/15 active:scale-[0.98]">
+            <span data-i18n="btn_continue_contact">Continue to Final Step</span>
+            <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Contact & Instant Lead Routing -->
+    <div id="step-3" class="step-panel">
+      <div class="bg-white rounded-2xl shadow-xl shadow-obsidian/5 border border-black/5 p-5 sm:p-8">
+        <div class="mb-6">
+          <span class="text-xs font-bold uppercase tracking-widest text-gold-dark" data-i18n="step3_kicker">Step 03</span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-obsidian mt-1" data-i18n="step3_title">Direct Sales Desk Routing</h2>
+          <p class="text-sm text-gray-500 mt-1" data-i18n="step3_desc">Enter your contact details to receive floor plans and lock in a priority callback.</p>
+        </div>
+
+        <form id="leadForm" onsubmit="submitLead(event)" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Full Name -->
+            <div>
+              <label for="buyerName" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2" data-i18n="label_name">Full Name *</label>
+              <input id="buyerName" type="text" required placeholder="e.g., Dawit Bekele" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-gold focus:ring-2 focus:ring-gold/25 outline-none text-sm transition-all bg-canvas/40 focus:bg-white" />
+            </div>
+
+            <!-- Phone Number (+251) -->
+            <div>
+              <label for="buyerPhone" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2" data-i18n="label_phone">Phone Number *</label>
+              <div class="flex rounded-xl border border-gray-200 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/25 bg-canvas/40 focus-within:bg-white overflow-hidden transition-all">
+                <span class="inline-flex items-center px-3.5 text-sm font-semibold text-gray-600 bg-gray-100/80 border-r border-gray-200">+251</span>
+                <input id="buyerPhone" type="tel" required placeholder="91 234 5678" class="w-full px-3.5 py-3 text-sm outline-none bg-transparent" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Preferred Contact Method -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2.5" data-i18n="label_method">Preferred Contact Method</label>
+            <div class="grid grid-cols-3 gap-2.5" id="contactMethodOptions">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Mini Summary Strip -->
+          <div class="bg-gold-muted/60 border border-gold/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 text-obsidian font-medium">
+              <svg class="w-4 h-4 text-gold-dark shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span id="step3SummaryText">2 Bedroom Apartment • 50/50 Bank Financing</span>
+            </div>
+            <button type="button" onclick="goToStep(2)" class="text-gold-dark font-semibold underline underline-offset-2 hover:text-obsidian" data-i18n="btn_edit">Edit</button>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="pt-3 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+            <button type="button" onclick="goToStep(2)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-gray-600 hover:text-obsidian font-medium px-5 py-3 rounded-xl border border-gray-200 hover:border-gray-300 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"/></svg>
+              <span data-i18n="btn_back">Back</span>
+            </button>
+            <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-gold-dark via-gold to-gold-light text-obsidian font-bold px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-gold/30 hover:brightness-105 active:scale-[0.98]">
+              <span data-i18n="btn_submit">Submit Qualified Inquiry</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- STEP 4: Confirmation & Sales Team View Preview -->
+    <div id="step-4" class="step-panel space-y-6">
+      <!-- Buyer Confirmation Card -->
+      <div class="bg-white rounded-2xl shadow-xl shadow-obsidian/5 border border-black/5 p-6 sm:p-8 text-center">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mb-4">
+          <svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-obsidian" data-i18n="confirm_title">Inquiry Received</h2>
+        <p class="text-sm sm:text-base text-gray-600 max-w-md mx-auto mt-2 leading-relaxed" data-i18n="confirm_desc">
+          Thank you! Your property preferences have been routed to the APMG Real Estate sales desk for priority follow-up.
+        </p>
+
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button onclick="toggleSalesView()" class="inline-flex items-center gap-2 bg-obsidian text-gold-light hover:bg-charcoal px-5 py-2.5 rounded-xl text-sm font-semibold transition-all border border-gold/40">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            <span id="toggleSalesLabel" data-i18n="btn_hide_sales">Hide Sales Team View</span>
+          </button>
+          <button onclick="resetDemo()" class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span data-i18n="btn_restart">Restart Demo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sales Team View (What APMG Receives) -->
+      <div id="salesTeamCard" class="bg-obsidian text-white rounded-2xl shadow-2xl border border-gold/40 overflow-hidden">
+        <!-- Ticket Header -->
+        <div class="bg-gradient-to-r from-charcoal to-obsidian px-5 sm:px-7 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            <span class="text-xs font-bold uppercase tracking-widest text-gold-light" data-i18n="sales_header">Sales Team View — What APMG Receives</span>
+          </div>
+          <span id="ticketScoreBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">HOT • 95%</span>
+        </div>
+
+        <!-- Ticket Body -->
+        <div class="p-5 sm:p-7">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+              <div class="text-[11px] uppercase tracking-wider text-white/50 mb-1" data-i18n="ticket_buyer">Buyer Contact</div>
+              <div id="ticketName" class="font-display font-bold text-white text-base">—</div>
+              <div id="ticketPhone" class="text-gold-light font-medium mt-0.5">+251 —</div>
+              <div id="ticketMethod" class="text-xs text-white/60 mt-1">Via Phone Call</div>
+            </div>
+            <div class="bg-white/5 rounded-xl p-4 border border-white/10">
+              <div class="text-[11px] uppercase tracking-wider text-white/50 mb-1" data-i18n="ticket_unit">Selected Property</div>
+              <div id="ticketUnit" class="font-display font-bold text-white text-base">—</div>
+              <div id="ticketPayment" class="text-gold-light font-medium mt-0.5">—</div>
+              <div id="ticketTimeline" class="text-xs text-white/60 mt-1">—</div>
+            </div>
+          </div>
+
+          <div class="mt-4 bg-gold/10 rounded-xl p-4 border border-gold/25 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-gold-light/80" data-i18n="ticket_est_down">Estimated Down Payment Ready</div>
+              <div id="ticketDown" class="font-display text-xl font-bold text-white mt-0.5">—</div>
+            </div>
+            <button onclick="copyLeadSummary()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gold hover:bg-gold-light text-obsidian font-bold px-5 py-2.5 rounded-xl text-sm transition-all active:scale-[0.98]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              <span data-i18n="btn_copy">Copy Lead Summary</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-obsidian text-white/60 border-t border-white/10 py-7 px-4 text-center text-xs sm:text-sm">
+    <div class="max-w-4xl mx-auto space-y-1.5">
+      <div class="font-medium text-white/80" data-i18n="footer_main">
+        APMG Real Estate • Interactive Demo • Built for Sales &amp; Listing Marketing
+      </div>
+      <div class="text-white/50">
+        <span data-i18n="footer_phone_label">Direct Sales Desk:</span>
+        <a href="tel:0902222225" class="text-gold hover:text-gold-light font-semibold ml-1 tracking-wide">090 222 2225</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-obsidian text-white border border-gold/50 px-5 py-3 rounded-xl shadow-2xl text-sm font-medium opacity-0 pointer-events-none translate-y-4 z-50 flex items-center gap-2">
+    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+    <span id="toastMsg">Lead summary copied to clipboard!</span>
+  </div>
+
+  <script>
+    // ---------------------------------------------------------
+    // 1. STATE & DATA
+    // ---------------------------------------------------------
+    let currentLang = 'en';
+    let currentStep = 1;
+    let selectedUnitId = '2br';
+    let selectedPaymentId = 'bank50';
+    let selectedTimelineId = '30d';
+    let selectedMethodId = 'call';
+    let salesViewVisible = true;
+
+    const units = [
+      {
+        id: '1br',
+        price: 8500000,
+        priceLabel: '8.5M ETB',
+        size: '68 m²',
+        en: { title: '1 Bedroom Apartment', loc: 'Addis Ababa — Bole / CMC', tag: 'High Rental Yield' },
+        am: { title: '1 መኝታ አፓርታማ', loc: 'አዲስ አበባ — ቦሌ / ሲኤምሲ', tag: 'ለኪራይ ምርጥ' },
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/>'
+      },
+      {
+        id: '2br',
+        price: 14200000,
+        priceLabel: '14.2M ETB',
+        size: '115 m²',
+        en: { title: '2 Bedroom Apartment', loc: 'Prime Residential Tower', tag: 'Most Popular' },
+        am: { title: '2 መኝታ አፓርታማ', loc: 'ምርጥ የመኖሪያ ህንፃ', tag: 'በብዛት የተመረጠ' },
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>'
+      },
+      {
+        id: '3br',
+        price: 21500000,
+        priceLabel: '21.5M ETB',
+        size: '168 m²',
+        en: { title: '3 Bedroom Family Residence', loc: 'Panoramic Corner Layout', tag: 'Family Flagship' },
+        am: { title: '3 መኝታ የቤተሰብ መኖሪያ', loc: 'ሰፊ የማዕዘን ዲዛይን', tag: 'ለቤተሰብ ምርጥ' },
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>'
+      },
+      {
+        id: 'comm',
+        price: 18000000,
+        priceLabel: '18.0M ETB',
+        size: '95 m²',
+        en: { title: 'Commercial / Retail Space', loc: 'Ground Floor Frontage', tag: 'Business Ready' },
+        am: { title: 'የንግድ / ሱቅ ቦታ', loc: 'ምድር ወለል ፊት ለፊት', tag: 'ለንግድ ዝግጁ' },
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z"/>'
+      }
+    ];
+
+    const paymentPlans = [
+      { id: 'cash', downPct: 1.0, months: 0, scoreBoost: 45, en: { title: 'Full Cash', sub: 'Priority Discount Available' }, am: { title: 'ሙሉ ክፍያ (ካሽ)', sub: 'ልዩ ቅናሽ ያለው' } },
+      { id: 'bank50', downPct: 0.5, months: 24, scoreBoost: 35, en: { title: '50/50 Bank Financing', sub: '50% Down • 50% Bank Loan' }, am: { title: '50/50 የባንክ ብድር', sub: '50% ቅድመ ክፍያ • 50% ባንክ' } },
+      { id: 'inst30', downPct: 0.3, months: 36, scoreBoost: 25, en: { title: '30% Down + Installments', sub: 'Flexible Construction Schedule' }, am: { title: '30% ቅድመ ክፍያ + ቀሪ በክፍያ', sub: 'በግንባታ ሂደት የሚከፈል' } }
+    ];
+
+    const timelines = [
+      { id: '30d', score: 50, en: 'Within 30 Days', am: 'በ30 ቀን ውስጥ' },
+      { id: '1_3m', score: 40, en: '1–3 Months', am: 'ከ1–3 ወር' },
+      { id: '3_6m', score: 25, en: '3–6 Months', am: 'ከ3–6 ወር' },
+      { id: 'explore', score: 10, en: 'Just Exploring', am: 'መረጃ ለማየት' }
+    ];
+
+    const contactMethods = [
+      { id: 'call', en: 'Phone Call', am: 'ስልክ ጥሪ' },
+      { id: 'telegram', en: 'Telegram', am: 'ቴሌግራም' },
+      { id: 'whatsapp', en: 'WhatsApp', am: 'ዋትስአፕ' }
+    ];
+
+    const i18n = {
+      en: {
+        nav_sub: 'Addis Ababa • Buyer Qualification',
+        demo_badge: 'Demo Mode',
+        hero_title: 'Interactive Buyer Qualification Demo',
+        hero_subtitle: 'Filter serious buyers before they reach your sales desk. Buyers select property type, budget, and timeline—sending only qualified leads directly to your team.',
+        step1_short: 'Select Property',
+        step2_short: 'Payment & Timeline',
+        step3_short: 'Contact Routing',
+        step4_short: 'Confirmed & Sales View',
+        step1_kicker: 'Step 01',
+        step1_title: 'Choose Your Preferred Residence',
+        step1_desc: 'Select a unit type to calculate payment options and availability.',
+        btn_continue_plan: 'Continue to Payment Plan',
+        step2_kicker: 'Step 02',
+        step2_title: 'Payment Plan & Buying Timeline',
+        step2_desc: 'Customize your payment preference to see your instant estimate and readiness score.',
+        label_payment: 'Payment Preference',
+        label_timeline: 'Expected Purchase Timeline',
+        calc_title: 'Live Buyer Score',
+        calc_unit: 'Selected Unit',
+        calc_price: 'Starting Price',
+        calc_down: 'Est. Down Payment',
+        calc_monthly: 'Est. Balance / Month',
+        calc_note: '*Indicative figures for qualification demo purposes only. Final pricing confirmed by APMG Sales Desk.',
+        btn_back: 'Back',
+        btn_continue_contact: 'Continue to Final Step',
+        step3_kicker: 'Step 03',
+        step3_title: 'Direct Sales Desk Routing',
+        step3_desc: 'Enter your contact details to receive floor plans and lock in a priority callback.',
+        label_name: 'Full Name *',
+        label_phone: 'Phone Number *',
+        label_method: 'Preferred Contact Method',
+        btn_edit: 'Edit',
+        btn_submit: 'Submit Qualified Inquiry',
+        confirm_title: 'Inquiry Received',
+        confirm_desc: 'Thank you! Your property preferences have been routed to the APMG Real Estate sales desk for priority follow-up.',
+        btn_show_sales: 'Show Sales Team View',
+        btn_hide_sales: 'Hide Sales Team View',
+        btn_restart: 'Restart Demo',
+        sales_header: 'Sales Team View — What APMG Receives',
+        ticket_buyer: 'Buyer Contact',
+        ticket_unit: 'Selected Property',
+        ticket_est_down: 'Estimated Down Payment Ready',
+        btn_copy: 'Copy Lead Summary',
+        footer_main: 'APMG Real Estate • Interactive Demo • Built for Sales & Listing Marketing',
+        footer_phone_label: 'Direct Sales Desk:'
+      },
+      am: {
+        nav_sub: 'አዲስ አበባ • የገዢዎች ማጣሪያ',
+        demo_badge: 'ዲሞ ሞድ',
+        hero_title: 'የAPMG ሪል እስቴት የገዢዎች ማጣሪያ ዲሞ',
+        hero_subtitle: 'serious ገዢዎች ወደ ሽያጭ ዴስክዎ ከመድረሳቸው በፊት ያጣሩ። ገዢዎች ራሳቸው ቤት፣ የክፍያ አማራጭ እና ጊዜ መርጠው የተጣራ መረጃ ይልካሉ።',
+        step1_short: 'ቤት ይምረጡ',
+        step2_short: 'ክፍያ እና ጊዜ',
+        step3_short: 'መገናኛ መረጃ',
+        step4_short: 'ማረጋገጫ እና የሽያጭ እይታ',
+        step1_kicker: 'ደረጃ 01',
+        step1_title: 'የሚፈልጉትን ቤት ይምረጡ',
+        step1_desc: 'የክፍያ አማራጮችን እና ዝግጁነትን ለማየት የቤት አይነት ይምረጡ።',
+        btn_continue_plan: 'ወደ ክፍያ አማራጭ ቀጥል',
+        step2_kicker: 'ደረጃ 02',
+        step2_title: 'የክፍያ አማራጭ እና የግዢ ጊዜ',
+        step2_desc: 'ግምታዊ ቅድመ ክፍያ እና የገዢ ዝግጁነት ነጥብ ለማየት ይምረጡ።',
+        label_payment: 'የክፍያ ምርጫ',
+        label_timeline: 'ለመግዛት ያሰቡበት ጊዜ',
+        calc_title: 'የገዢ ዝግጁነት ነጥብ',
+        calc_unit: 'የተመረጠው ቤት',
+        calc_price: 'መነሻ ዋጋ',
+        calc_down: 'ግምታዊ ቅድመ ክፍያ',
+        calc_monthly: 'ግምታዊ ወርሃዊ ክፍያ',
+        calc_note: '*ለዲሞ ማሳያ የተሰላ ግምት ነው። የመጨረሻ ዋጋ በAPMG የሽያጭ ዴስክ ይረጋገጣል።',
+        btn_back: 'ተመለስ',
+        btn_continue_contact: 'ወደ መጨረሻው ደረጃ ቀጥል',
+        step3_kicker: 'ደረጃ 03',
+        step3_title: 'ወደ ሽያጭ ዴስክ መላኪያ',
+        step3_desc: 'ፕላን እና ፈጣን መልስ ለማግኘት የመገናኛ መረጃዎን ያስገቡ።',
+        label_name: 'ሙሉ ስም *',
+        label_phone: 'ስልክ ቁጥር *',
+        label_method: 'የመገናኛ ምርጫ',
+        btn_edit: 'ቀይር',
+        btn_submit: 'ጥያቄውን ላክ',
+        confirm_title: 'ጥያቄዎ ደርሷል',
+        confirm_desc: 'እናመሰግናለን! ምርጫዎ ለAPMG ሪል እስቴት የሽያጭ ዴስክ ተልኳል።',
+        btn_show_sales: 'የሽያጭ ቡድን እይታን አሳይ',
+        btn_hide_sales: 'የሽያጭ ቡድን እይታን ደብቅ',
+        btn_restart: 'ዲሞውን እንደገና ጀምር',
+        sales_header: 'የሽያጭ ቡድን እይታ — APMG የሚደርሰው',
+        ticket_buyer: 'የገዢ መረጃ',
+        ticket_unit: 'የተመረጠው ቤት',
+        ticket_est_down: 'ዝግጁ የሆነ ግምታዊ ቅድመ ክፍያ',
+        btn_copy: 'የሊድ ማጠቃለያውን ቅዳ',
+        footer_main: 'APMG ሪል እስቴት • ኢንተራክቲቭ ዲሞ • ለሽያጭ እና ማርኬቲንግ የተዘጋጀ',
+        footer_phone_label: 'ቀጥታ የሽያጭ ስልክ:'
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 2. HELPERS
+    // ---------------------------------------------------------
+    function formatETB(num) {
+      if (num >= 1000000) {
+        return (num / 1000000).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') + 'M ETB';
+      }
+      return Math.round(num).toLocaleString('en-US') + ' ETB';
+    }
+
+    function getScoreData() {
+      const plan = paymentPlans.find(p => p.id === selectedPaymentId);
+      const time = timelines.find(t => t.id === selectedTimelineId);
+      const total = Math.min(100, plan.scoreBoost + time.score + 5);
+      let label = 'COLD', cls = 'bg-slate-500/20 text-slate-300 border-slate-400/30';
+      if (total >= 80) {
+        label = 'HOT';
+        cls = 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30';
+      } else if (total >= 55) {
+        label = 'WARM';
+        cls = 'bg-amber-500/20 text-amber-300 border-amber-400/30';
+      }
+      return { total, label, cls };
+    }
+
+    // ---------------------------------------------------------
+    // 3. RENDER FUNCTIONS
+    // ---------------------------------------------------------
+    function renderUnits() {
+      const grid = document.getElementById('unitGrid');
+      grid.innerHTML = units.map(u => {
+        const isSel = u.id === selectedUnitId;
+        const copy = u[currentLang];
+        return `
+          <button type="button" onclick="selectUnit('${u.id}')" class="unit-card text-left rounded-2xl border-2 p-5 ${isSel ? 'selected' : 'border-gray-100 bg-canvas/50 hover:border-gray-300'}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center ${isSel ? 'bg-obsidian text-gold' : 'bg-white text-obsidian border border-gray-200'}">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${u.icon}</svg>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${isSel ? 'bg-gold-muted text-gold-dark' : 'bg-gray-200/70 text-gray-600'}">${copy.tag}</span>
+            </div>
+            <div class="mt-4">
+              <h3 class="font-display font-bold text-obsidian text-base sm:text-lg">${copy.title}</h3>
+              <p class="text-xs text-gray-500 mt-0.5">${copy.loc} • ${u.size}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+              <span class="text-xs text-gray-500">${currentLang === 'en' ? 'From' : 'መነሻ'}</span>
+              <span class="font-display font-bold text-obsidian text-base">${u.priceLabel}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderPaymentOptions() {
+      const container = document.getElementById('paymentOptions');
+      container.innerHTML = paymentPlans.map(p => {
+        const isSel = p.id === selectedPaymentId;
+        const copy = p[currentLang];
+        return `
+          <button type="button" onclick="selectPayment('${p.id}')" class="w-full text-left px-4 py-3.5 rounded-xl border-2 transition-all flex items-center justify-between gap-3 ${isSel ? 'border-gold bg-gold-muted/40 shadow-sm' : 'border-gray-100 bg-canvas/40 hover:border-gray-300'}">
+            <div>
+              <div class="font-semibold text-sm text-obsidian">${copy.title}</div>
+              <div class="text-xs text-gray-500 mt-0.5">${copy.sub}</div>
+            </div>
+            <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isSel ? 'border-gold bg-gold' : 'border-gray-300'}">
+              ${isSel ? '<div class="w-2 h-2 rounded-full bg-obsidian"></div>' : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTimelines() {
+      const container = document.getElementById('timelineOptions');
+      container.innerHTML = timelines.map(t => {
+        const isSel = t.id === selectedTimelineId;
+        return `
+          <button type="button" onclick="selectTimeline('${t.id}')" class="px-3.5 py-3 rounded-xl border-2 text-xs sm:text-sm font-semibold transition-all ${isSel ? 'border-gold bg-obsidian text-gold-light' : 'border-gray-100 bg-canvas/40 text-gray-700 hover:border-gray-300'}">
+            ${t[currentLang]}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderContactMethods() {
+      const container = document.getElementById('contactMethodOptions');
+      container.innerHTML = contactMethods.map(m => {
+        const isSel = m.id === selectedMethodId;
+        return `
+          <button type="button" onclick="selectMethod('${m.id}')" class="px-3 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-semibold transition-all ${isSel ? 'border-gold bg-obsidian text-gold-light' : 'border-gray-200 bg-canvas/40 text-gray-700 hover:border-gray-300'}">
+            ${m[currentLang]}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateCalculator() {
+      const unit = units.find(u => u.id === selectedUnitId);
+      const plan = paymentPlans.find(p => p.id === selectedPaymentId);
+      const score = getScoreData();
+
+      const downAmount = unit.price * plan.downPct;
+      const balance = unit.price - downAmount;
+      const monthly = plan.months > 0 ? balance / plan.months : 0;
+
+      document.getElementById('readinessScore').textContent = score.total;
+      document.getElementById('readinessBar').style.width = score.total + '%';
+      const badge = document.getElementById('readinessBadge');
+      badge.textContent = score.label;
+      badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${score.cls}`;
+
+      document.getElementById('calcUnitName').textContent = unit[currentLang].title;
+      document.getElementById('calcPrice').textContent = unit.priceLabel;
+      document.getElementById('calcDown').textContent = formatETB(downAmount);
+      document.getElementById('calcMonthly').textContent = plan.months > 0 ? formatETB(monthly) : (currentLang === 'en' ? 'Paid in Full' : 'ሙሉ ተከፍሏል');
+
+      document.getElementById('step3SummaryText').textContent = `${unit[currentLang].title} • ${plan[currentLang].title}`;
+    }
+
+    function updateProgress() {
+      const pct = (currentStep / 4) * 100;
+      document.getElementById('progressBar').style.width = pct + '%';
+      document.getElementById('stepLabel').textContent = currentLang === 'en' ? `Step ${currentStep} of 4` : `ደረጃ ${currentStep} ከ 4`;
+      const nameKey = `step${currentStep}_short`;
+      document.getElementById('stepNameLabel').textContent = i18n[currentLang][nameKey];
+    }
+
+    function applyI18n() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[currentLang][key]) {
+          el.textContent = i18n[currentLang][key];
+        }
+      });
+      document.getElementById('toggleSalesLabel').textContent = salesViewVisible
+        ? i18n[currentLang].btn_hide_sales
+        : i18n[currentLang].btn_show_sales;
+    }
+
+    // ---------------------------------------------------------
+    // 4. INTERACTION HANDLERS
+    // ---------------------------------------------------------
+    function setLang(lang) {
+      currentLang = lang;
+      const enBtn = document.getElementById('langEn');
+      const amBtn = document.getElementById('langAm');
+      if (lang === 'en') {
+        enBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-gold text-obsidian';
+        amBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold transition-all text-white/70 hover:text-white';
+      } else {
+        amBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-gold text-obsidian';
+        enBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold transition-all text-white/70 hover:text-white';
+      }
+      applyI18n();
+      renderUnits();
+      renderPaymentOptions();
+      renderTimelines();
+      renderContactMethods();
+      updateCalculator();
+      updateProgress();
+      populateTicket();
+    }
+
+    function selectUnit(id) {
+      selectedUnitId = id;
+      renderUnits();
+      updateCalculator();
+    }
+
+    function selectPayment(id) {
+      selectedPaymentId = id;
+      renderPaymentOptions();
+      updateCalculator();
+    }
+
+    function selectTimeline(id) {
+      selectedTimelineId = id;
+      renderTimelines();
+      updateCalculator();
+    }
+
+    function selectMethod(id) {
+      selectedMethodId = id;
+      renderContactMethods();
+    }
+
+    function goToStep(step) {
+      currentStep = step;
+      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`step-${step}`).classList.add('active');
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function populateTicket() {
+      const nameVal = document.getElementById('buyerName').value.trim() || 'Dawit Bekele';
+      const phoneVal = document.getElementById('buyerPhone').value.trim() || '91 234 5678';
+      const unit = units.find(u => u.id === selectedUnitId);
+      const plan = paymentPlans.find(p => p.id === selectedPaymentId);
+      const time = timelines.find(t => t.id === selectedTimelineId);
+      const method = contactMethods.find(m => m.id === selectedMethodId);
+      const score = getScoreData();
+      const downAmount = unit.price * plan.downPct;
+
+      document.getElementById('ticketName').textContent = nameVal;
+      document.getElementById('ticketPhone').textContent = `+251 ${phoneVal}`;
+      document.getElementById('ticketMethod').textContent = `${currentLang === 'en' ? 'Via' : 'በ'} ${method[currentLang]}`;
+      document.getElementById('ticketUnit').textContent = unit[currentLang].title;
+      document.getElementById('ticketPayment').textContent = plan[currentLang].title;
+      document.getElementById('ticketTimeline').textContent = `${currentLang === 'en' ? 'Timeline:' : 'ጊዜ:'} ${time[currentLang]}`;
+      document.getElementById('ticketDown').textContent = formatETB(downAmount);
+
+      const badge = document.getElementById('ticketScoreBadge');
+      badge.textContent = `${score.label} • ${score.total}%`;
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${score.cls}`;
+    }
+
+    function submitLead(e) {
+      e.preventDefault();
+      populateTicket();
+      salesViewVisible = true;
+      document.getElementById('salesTeamCard').style.display = 'block';
+      document.getElementById('toggleSalesLabel').textContent = i18n[currentLang].btn_hide_sales;
+      goToStep(4);
+    }
+
+    function toggleSalesView() {
+      salesViewVisible = !salesViewVisible;
+      document.getElementById('salesTeamCard').style.display = salesViewVisible ? 'block' : 'none';
+      document.getElementById('toggleSalesLabel').textContent = salesViewVisible
+        ? i18n[currentLang].btn_hide_sales
+        : i18n[currentLang].btn_show_sales;
+    }
+
+    function copyLeadSummary() {
+      const name = document.getElementById('ticketName').textContent;
+      const phone = document.getElementById('ticketPhone').textContent;
+      const unit = units.find(u => u.id === selectedUnitId);
+      const plan = paymentPlans.find(p => p.id === selectedPaymentId);
+      const time = timelines.find(t => t.id === selectedTimelineId);
+      const method = contactMethods.find(m => m.id === selectedMethodId);
+      const score = getScoreData();
+      const down = formatETB(unit.price * plan.downPct);
+
+      const summary = [
+        `APMG REAL ESTATE — QUALIFIED LEAD`,
+        `Lead Score: ${score.label} (${score.total}%)`,
+        `Buyer: ${name}`,
+        `Phone: ${phone} (${method.en})`,
+        `Unit: ${unit.en.title} (${unit.priceLabel})`,
+        `Payment: ${plan.en.title}`,
+        `Est. Down Payment: ${down}`,
+        `Timeline: ${time.en}`
+      ].join('\n');
+
+      // Use execCommand('copy') for reliable iFrame/mobile copy support
+      const ta = document.createElement('textarea');
+      ta.value = summary;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(currentLang === 'en' ? 'Lead summary copied!' : 'የሊድ ማጠቃለያ ተቀድቷል!');
+      } catch (err) {
+        showToast('Press Ctrl+C to copy');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    function resetDemo() {
+      document.getElementById('leadForm').reset();
+      selectedUnitId = '2br';
+      selectedPaymentId = 'bank50';
+      selectedTimelineId = '30d';
+      selectedMethodId = 'call';
+      renderUnits();
+      renderPaymentOptions();
+      renderTimelines();
+      renderContactMethods();
+      updateCalculator();
+      goToStep(1);
+    }
+
+    // ---------------------------------------------------------
+    // 5. INITIALIZE
+    // ---------------------------------------------------------
+    applyI18n();
+    renderUnits();
+    renderPaymentOptions();
+    renderTimelines();
+    renderContactMethods();
+    updateCalculator();
+    updateProgress();
+  </script>
+</body>
+</html>
